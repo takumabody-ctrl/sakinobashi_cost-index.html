@@ -892,13 +892,25 @@
 
   /* 結果セクションの初期非表示と展開 */
   #resultSection {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s, transform 0.6s;
+    display: none;
   }
   #resultSection.show {
-    opacity: 1;
-    transform: translateY(0);
+    display: block;
+    animation: resultReveal 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes resultReveal {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  /* 計算ボタン押下後の表示変化 */
+  .calc-button-wrap.calculated .calc-button {
+    background: linear-gradient(135deg, #12121a 0%, #181822 100%);
+    color: #94a3b8;
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.15);
+  }
+  .calc-button-wrap.calculated .calc-button:hover {
+    color: #fbbf24;
+    box-shadow: 0 0 24px rgba(249, 115, 22, 0.3);
   }
 </style>
 </head>
@@ -1449,12 +1461,17 @@ function animateNumber(el, target, duration) {
 $('#calcBtn').addEventListener('click', () => {
   const r = calculate();
   const resultSection = $('#resultSection');
+  const isFirst = !resultSection.classList.contains('show');
   resultSection.classList.add('show');
+  document.querySelector('.calc-button-wrap').classList.add('calculated');
+  $('#calcBtn').textContent = '↻ 再計算する';
   renderResults(r, true);
-  // スクロール
-  setTimeout(() => {
-    $('#impactSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 100);
+  // 初回のみスクロール
+  if (isFirst) {
+    setTimeout(() => {
+      $('#impactSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
 });
 
 /* ========== シェア ========== */
