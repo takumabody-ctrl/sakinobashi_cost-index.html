@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>先延ばしコスト 人生損失計算機｜先延ばしにした日々は、数字になって返ってくる</title>
+<meta name="description" content="あなたの先延ばし時間を金額・本の冊数・スキル数に換算。週○時間の積み重ねが、人生からどれだけ奪うかを可視化する無料ツール。">
+<meta name="theme-color" content="#0a0a0f">
+<meta property="og:title" content="先延ばしコスト 人生損失計算機">
+<meta property="og:description" content="先延ばしにした日々は、数字になって返ってくる。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ========== ベース ========== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #0a0a0f;
+    color: #f1f5f9;
+    line-height: 1.7;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 20% 8%, rgba(249, 115, 22, 0.10), transparent 50%),
+      radial-gradient(circle at 80% 60%, rgba(251, 191, 36, 0.06), transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(249, 115, 22, 0.08), transparent 60%);
+    background-attachment: fixed;
+    position: relative;
+  }
+  /* 微細なスキャンライン */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ========== ヘッダー ========== */
+  .header {
+    text-align: center;
+    padding: 36px 0 24px;
+    animation: fadeDown 0.8s ease;
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .series-tag {
+    display: inline-block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.4em;
+    padding: 4px 14px;
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    border-radius: 0;
+    margin-bottom: 22px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 7vw, 40px);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 14px;
+    letter-spacing: 0.04em;
+  }
+  h1 .h1-line1 {
+    display: block;
+    background: linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px rgba(249, 115, 22, 0.3);
+  }
+  h1 .h1-line2 {
+    display: block;
+    color: #f1f5f9;
+    font-size: 0.7em;
+    margin-top: 2px;
+    letter-spacing: 0.06em;
+  }
+  .catchphrase {
+    font-size: 13.5px;
+    color: #94a3b8;
+    margin: 18px auto 12px;
+    max-width: 480px;
+    line-height: 1.8;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  .warning-note {
+    display: inline-block;
+    font-size: 11px;
+    color: #fbbf24;
+    padding: 6px 14px;
+    border: 1px dashed rgba(251, 191, 36, 0.4);
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    background: rgba(251, 191, 36, 0.04);
+  }
+
+  /* ========== セクション ========== */
+  .section {
+    background: linear-gradient(180deg, rgba(18, 18, 26, 0.95), rgba(15, 15, 22, 0.95));
+    border: 1px solid #1e1e2e;
+    border-radius: 4px;
+    padding: 28px 22px;
+    margin: 20px 0;
+    backdrop-filter: blur(8px);
+    position: relative;
+    animation: fadeUp 0.8s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .step-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.3em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .section-title {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    color: #f1f5f9;
+    margin-bottom: 24px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ========== フィールド ========== */
+  .field {
+    margin-bottom: 28px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    margin-bottom: 12px;
+    letter-spacing: 0.04em;
+  }
+  .field-label .badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.1em;
+  }
+
+  /* ========== 職業選択ボタン ========== */
+  .profession-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .prof-btn {
+    background: #12121a;
+    border: 1px solid #1e1e2e;
+    color: #94a3b8;
+    padding: 18px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    font-family: inherit;
+    text-align: center;
+    line-height: 1.4;
+    position: relative;
+    overflow: hidden;
+  }
+  .prof-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .prof-btn:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    color: #f1f5f9;
+    transform: translateY(-1px);
+  }
+  .prof-btn:hover::before { opacity: 1; }
+  .prof-btn.active {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(251, 191, 36, 0.1));
+    border-color: #f97316;
+    color: #fbbf24;
+    box-shadow:
+      0 0 24px rgba(249, 115, 22, 0.25),
+      inset 0 0 12px rgba(249, 115, 22, 0.1);
+  }
+  .prof-btn .emoji {
+    display: block;
+    font-size: 24px;
+    margin-bottom: 6px;
+    line-height: 1;
+  }
+
+  /* ========== 時給表示 ========== */
+  .hourly-display {
+    text-align: center;
+    margin: 12px 0 16px;
+  }
+  .hourly-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 38px;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-shadow:
+      0 0 20px rgba(251, 191, 36, 0.5),
+      0 0 40px rgba(249, 115, 22, 0.3);
+    transition: color 0.3s;
+  }
+  .hourly-value .yen { font-size: 22px; color: #94a3b8; margin-right: 4px; vertical-align: top; }
+  .hourly-value .per-h { font-size: 14px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; margin-left: 6px; font-weight: 400; }
+
+  /* ========== スライダー ========== */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(to right, #f97316 0%, #fbbf24 var(--pct, 50%), #1e1e2e var(--pct, 50%));
+    border-radius: 0;
+    outline: none;
+    margin: 14px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #0a0a0f;
+    border: 2px solid #f97316;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.6);
+    transition: transform 0.18s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type="range"]::-moz-range-thumb {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #0a0a0f;
+    border: 2px solid #f97316;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.6);
+  }
+  /* タッチ快適化 */
+  .slider-touch {
+    position: relative;
+    padding: 12px 0;
+    margin: -12px 0;
+  }
+
+  .slider-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #4b5563;
+    margin-top: 4px;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.1em;
+  }
+
+  /* ========== 数値入力 ========== */
+  input[type="number"] {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #1e1e2e;
+    color: #f1f5f9;
+    padding: 8px 4px;
+    font-size: 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-bottom-color: #f97316;
+  }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  /* ========== 先延ばし項目スライダー ========== */
+  .procrastination-item {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(30, 30, 46, 0.6);
+  }
+  .procrastination-item:last-child { border-bottom: none; }
+  .proc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .proc-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    color: #f1f5f9;
+    font-weight: 700;
+  }
+  .proc-name .icon {
+    font-size: 18px;
+    width: 28px;
+    text-align: center;
+  }
+  .proc-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #f97316;
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
+  }
+  .proc-value .unit { font-size: 11px; color: #64748b; margin-left: 2px; }
+
+  /* 週間合計プレビュー */
+  .weekly-preview {
+    margin-top: 24px;
+    padding: 14px 16px;
+    background: rgba(249, 115, 22, 0.06);
+    border: 1px solid rgba(249, 115, 22, 0.2);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .weekly-preview .lbl {
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 0.05em;
+  }
+  .weekly-preview .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fbbf24;
+    text-shadow: 0 0 14px rgba(251, 191, 36, 0.4);
+  }
+  .weekly-preview .val .unit { font-size: 12px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; margin-left: 4px; }
+
+  /* ========== 期間ボタン ========== */
+  .period-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 480px) { .period-grid { grid-template-columns: repeat(4, 1fr); } }
+  .period-btn {
+    background: #12121a;
+    border: 1px solid #1e1e2e;
+    color: #94a3b8;
+    padding: 14px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-family: inherit;
+    text-align: center;
+  }
+  .period-btn:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    color: #f1f5f9;
+  }
+  .period-btn.active {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(251, 191, 36, 0.1));
+    border-color: #f97316;
+    color: #fbbf24;
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.25);
+  }
+  .period-btn .yrs {
+    display: block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    margin-bottom: 2px;
+    line-height: 1;
+  }
+
+  /* ========== 計算ボタン ========== */
+  .calc-button-wrap {
+    text-align: center;
+    margin: 32px 0 12px;
+  }
+  .calc-button {
+    background: linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+    border: none;
+    color: #0a0a0f;
+    padding: 18px 56px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.2em;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow:
+      0 0 30px rgba(249, 115, 22, 0.4),
+      0 4px 14px rgba(0, 0, 0, 0.4);
+    text-transform: uppercase;
+  }
+  .calc-button:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 50px rgba(249, 115, 22, 0.6),
+      0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .calc-button:active { transform: translateY(0); }
+
+  /* ========== メインインパクト ========== */
+  .impact-section {
+    text-align: center;
+    padding: 48px 20px;
+    margin: 24px 0;
+    background:
+      radial-gradient(ellipse at center, rgba(249, 115, 22, 0.10), transparent 60%),
+      linear-gradient(180deg, rgba(18, 18, 26, 0.95), rgba(12, 12, 18, 0.95));
+    border: 1px solid rgba(249, 115, 22, 0.3);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .impact-section.show { animation: impactReveal 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
+  @keyframes impactReveal {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .impact-label {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-bottom: 18px;
+    letter-spacing: 0.04em;
+    font-weight: 500;
+  }
+  .impact-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(56px, 14vw, 92px);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 80px rgba(249, 115, 22, 0.5);
+    filter: drop-shadow(0 0 30px rgba(249, 115, 22, 0.4));
+    letter-spacing: -0.02em;
+    margin: 8px 0;
+  }
+  .impact-number.danger {
+    background: linear-gradient(180deg, #fbbf24 0%, #ef4444 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(239, 68, 68, 0.4));
+  }
+  .impact-unit {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    color: #f1f5f9;
+    margin-top: 8px;
+    letter-spacing: 0.1em;
+  }
+  .impact-suffix {
+    font-size: 13px;
+    color: #94a3b8;
+    margin-top: 16px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ========== 期間総損失 ========== */
+  .total-card {
+    background: rgba(18, 18, 26, 0.95);
+    border: 1px solid #1e1e2e;
+    border-radius: 4px;
+    padding: 24px 20px;
+    margin: 20px 0;
+    text-align: center;
+  }
+  .total-card .row {
+    padding: 12px 0;
+    border-bottom: 1px dashed rgba(30, 30, 46, 0.8);
+  }
+  .total-card .row:last-child { border-bottom: none; }
+  .total-card .row-label {
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .total-card .row-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+  }
+  .total-card .row-value.time { color: #fbbf24; text-shadow: 0 0 20px rgba(251, 191, 36, 0.3); }
+  .total-card .row-value.money { color: #ef4444; text-shadow: 0 0 20px rgba(239, 68, 68, 0.3); }
+  .total-card .row-value .unit { font-size: 14px; color: #94a3b8; margin-left: 4px; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; }
+  .total-card .row-value .yen { font-size: 22px; color: #94a3b8; margin-right: 2px; }
+
+  /* ========== 換算カード ========== */
+  .conversion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .conv-card {
+    background: linear-gradient(135deg, rgba(18, 18, 26, 0.95), rgba(15, 15, 22, 0.95));
+    border: 1px solid #1e1e2e;
+    border-radius: 4px;
+    padding: 22px 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .conv-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .conv-card.revealed::before { opacity: 1; }
+  .conv-card .emoji {
+    font-size: 30px;
+    line-height: 1;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .conv-card .conv-label {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    letter-spacing: 0.03em;
+  }
+  .conv-card .conv-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    font-weight: 900;
+    color: #fbbf24;
+    text-shadow: 0 0 16px rgba(251, 191, 36, 0.4);
+    line-height: 1.1;
+    letter-spacing: 0.02em;
+  }
+  .conv-card .conv-num .unit { font-size: 12px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; margin-left: 2px; }
+  .conv-card .conv-num .yen { font-size: 16px; color: #94a3b8; margin-right: 1px; }
+
+  /* ========== ランクバッジ ========== */
+  .rank-section {
+    text-align: center;
+    margin: 24px 0;
+    padding: 28px 20px;
+    background: rgba(18, 18, 26, 0.95);
+    border: 1px solid;
+    border-radius: 4px;
+    position: relative;
+    transition: all 0.4s;
+  }
+  .rank-emoji {
+    font-size: 48px;
+    line-height: 1;
+    margin-bottom: 12px;
+    display: block;
+    animation: pulseGlow 2s ease-in-out infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); filter: drop-shadow(0 0 16px rgba(249, 115, 22, 0.4)); }
+    50% { transform: scale(1.05); filter: drop-shadow(0 0 28px rgba(249, 115, 22, 0.7)); }
+  }
+  .rank-label {
+    font-size: 11px;
+    color: #94a3b8;
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .rank-name {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .rank-comment {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.7;
+    letter-spacing: 0.01em;
+  }
+  /* ランクカラー */
+  .rank-section.rank-1 { border-color: rgba(34, 197, 94, 0.4); background-image: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.06), transparent 70%); }
+  .rank-section.rank-1 .rank-name { color: #22c55e; }
+  .rank-section.rank-1 .rank-emoji { filter: drop-shadow(0 0 16px rgba(34, 197, 94, 0.5)); animation: none; }
+
+  .rank-section.rank-2 { border-color: rgba(251, 191, 36, 0.4); background-image: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.06), transparent 70%); }
+  .rank-section.rank-2 .rank-name { color: #fbbf24; }
+
+  .rank-section.rank-3 { border-color: rgba(249, 115, 22, 0.5); background-image: radial-gradient(ellipse at center, rgba(249, 115, 22, 0.08), transparent 70%); }
+  .rank-section.rank-3 .rank-name { color: #f97316; }
+
+  .rank-section.rank-4 { border-color: rgba(239, 68, 68, 0.5); background-image: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.10), transparent 70%); }
+  .rank-section.rank-4 .rank-name { color: #ef4444; }
+
+  .rank-section.rank-5 {
+    border-color: #ef4444;
+    background-image: radial-gradient(ellipse at center, rgba(239, 68, 68, 0.15), transparent 70%);
+    animation: rankUrgent 2s ease-in-out infinite;
+  }
+  .rank-section.rank-5 .rank-name {
+    background: linear-gradient(135deg, #ef4444, #fbbf24);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  @keyframes rankUrgent {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+  }
+
+  /* ========== 項目別バー ========== */
+  .breakdown {
+    margin: 24px 0;
+  }
+  .breakdown-title {
+    font-size: 12px;
+    color: #94a3b8;
+    letter-spacing: 0.15em;
+    margin-bottom: 18px;
+    font-family: 'Orbitron', sans-serif;
+    text-align: center;
+  }
+  .breakdown-row {
+    margin-bottom: 14px;
+  }
+  .breakdown-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .breakdown-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+  .breakdown-name .icon { font-size: 16px; }
+  .breakdown-name .max-badge {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    background: linear-gradient(135deg, #ef4444, #f97316);
+    color: #0a0a0f;
+    padding: 2px 7px;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+  .breakdown-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: #fbbf24;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .breakdown-value .unit { font-size: 10px; color: #64748b; margin-left: 2px; }
+  .breakdown-bar {
+    height: 6px;
+    background: #1e1e2e;
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+  .breakdown-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #f97316, #fbbf24);
+    border-radius: 2px;
+    width: 0;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.4);
+  }
+  .breakdown-bar-fill.max {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.5);
+  }
+
+  /* ========== 1つだけ変える提案 ========== */
+  .suggestion {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(249, 115, 22, 0.04));
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-left: 3px solid #fbbf24;
+    border-radius: 4px;
+    padding: 24px 22px;
+    margin: 24px 0;
+    position: relative;
+  }
+  .suggestion-tag {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #fbbf24;
+    letter-spacing: 0.3em;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+  .suggestion-title {
+    font-size: 15px;
+    color: #f1f5f9;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .suggestion-body {
+    font-size: 13.5px;
+    color: #cbd5e1;
+    line-height: 1.8;
+    letter-spacing: 0.01em;
+  }
+
+  /* ========== シェアボタン ========== */
+  .share-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 24px 0;
+  }
+  .share-btn {
+    background: #12121a;
+    border: 1px solid #1e1e2e;
+    color: #f1f5f9;
+    padding: 14px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-family: inherit;
+    letter-spacing: 0.02em;
+  }
+  .share-btn:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    background: #181822;
+    transform: translateY(-1px);
+  }
+  .share-btn.primary {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(251, 191, 36, 0.1));
+    border-color: #f97316;
+  }
+
+  /* ========== フッター ========== */
+  footer {
+    text-align: center;
+    padding: 48px 16px 36px;
+    color: #4b5563;
+    font-size: 11px;
+    line-height: 1.9;
+    letter-spacing: 0.02em;
+  }
+  footer .footer-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: #f97316;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  footer .footer-desc {
+    font-size: 11px;
+    color: #64748b;
+    margin-bottom: 24px;
+    line-height: 1.8;
+  }
+  .sister-section {
+    margin: 32px 0 24px;
+    padding-top: 24px;
+    border-top: 1px solid #1e1e2e;
+  }
+  .sister-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.25em;
+    margin-bottom: 14px;
+  }
+  .sister-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #12121a;
+    border: 1px solid #1e1e2e;
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    color: #cbd5e1;
+    text-decoration: none;
+    transition: all 0.25s;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .sister-link:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    color: #fbbf24;
+    transform: translateX(4px);
+  }
+  .sister-link .arrow {
+    color: #f97316;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .note-link {
+    margin-top: 16px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .note-link a {
+    color: #fbbf24;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+    padding-bottom: 1px;
+    transition: border-color 0.2s;
+  }
+  .note-link a:hover { border-color: #fbbf24; }
+  .disclaimer-final {
+    margin-top: 20px;
+    font-size: 10px;
+    color: #4b5563;
+    letter-spacing: 0.02em;
+  }
+
+  /* ========== トースト ========== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #f97316, #fbbf24);
+    color: #0a0a0f;
+    padding: 12px 24px;
+    border-radius: 4px;
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: 0 8px 32px rgba(249, 115, 22, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    letter-spacing: 0.05em;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden { display: none !important; }
+
+  /* 結果セクションの初期非表示と展開 */
+  #resultSection {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.6s, transform 0.6s;
+  }
+  #resultSection.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ========== ヘッダー ========== -->
+  <header class="header">
+    <div class="series-tag">LIFE LOSS SERIES · 04</div>
+    <h1>
+      <span class="h1-line1">PROCRASTINATION</span>
+      <span class="h1-line2">先延ばしコスト 人生損失計算機</span>
+    </h1>
+    <p class="catchphrase">
+      先延ばしにした日々は、<br>数字になって返ってくる。
+    </p>
+    <div class="warning-note">⚠️ 喧嘩じゃなく、現実を知るためのツール</div>
+  </header>
+
+  <!-- ========== STEP 1: 入力 ========== -->
+  <section class="section">
+    <div class="step-label">STEP 01</div>
+    <div class="section-title">あなたの「時間の価値」を測る</div>
+
+    <!-- 職業 -->
+    <div class="field">
+      <div class="field-label">
+        <span>あなたの立場</span>
+      </div>
+      <div class="profession-grid" id="profGrid">
+        <button class="prof-btn" data-prof="student" data-rate="1050">
+          <span class="emoji">🎓</span>学生
+        </button>
+        <button class="prof-btn active" data-prof="employee" data-rate="2000">
+          <span class="emoji">💼</span>会社員（正社員）
+        </button>
+        <button class="prof-btn" data-prof="freelance" data-rate="3000">
+          <span class="emoji">🏢</span>フリーランス
+        </button>
+        <button class="prof-btn" data-prof="executive" data-rate="5000">
+          <span class="emoji">👔</span>経営者・管理職
+        </button>
+      </div>
+    </div>
+
+    <!-- 時給 -->
+    <div class="field">
+      <div class="field-label">
+        <span>あなたの1時間の価値（時給換算）</span>
+        <span class="badge">HOURLY</span>
+      </div>
+      <div class="hourly-display">
+        <span class="hourly-value">
+          <span class="yen">¥</span><span id="hourlyVal">2,000</span><span class="per-h">/ 時間</span>
+        </span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="hourlySlider" min="500" max="10000" step="50" value="2000">
+      </div>
+      <div class="slider-marks">
+        <span>¥500</span>
+        <span>¥5,000</span>
+        <span>¥10,000</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 先延ばし習慣 -->
+  <section class="section">
+    <div class="step-label">STEP 02</div>
+    <div class="section-title">週に何時間、先延ばしている？</div>
+
+    <div id="procContainer">
+      <!-- JS生成 -->
+    </div>
+
+    <div class="weekly-preview">
+      <span class="lbl">週間 合計</span>
+      <span class="val"><span id="weeklyTotal">6.0</span><span class="unit">時間</span></span>
+    </div>
+  </section>
+
+  <!-- 年齢・期間 -->
+  <section class="section">
+    <div class="step-label">STEP 03</div>
+    <div class="section-title">計算する期間</div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>現在の年齢</span>
+        <span class="badge"><span id="ageVal">30</span> YEARS</span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="ageSlider" min="15" max="60" step="1" value="30">
+      </div>
+      <div class="slider-marks">
+        <span>15</span>
+        <span>30</span>
+        <span>45</span>
+        <span>60</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>計算期間</span>
+      </div>
+      <div class="period-grid" id="periodGrid">
+        <button class="period-btn" data-period="1">
+          <span class="yrs">1</span>年後まで
+        </button>
+        <button class="period-btn active" data-period="3">
+          <span class="yrs">3</span>年後まで
+        </button>
+        <button class="period-btn" data-period="10">
+          <span class="yrs">10</span>年後まで
+        </button>
+        <button class="period-btn" data-period="65">
+          <span class="yrs">65</span>定年まで
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 計算ボタン -->
+  <div class="calc-button-wrap">
+    <button class="calc-button" id="calcBtn">▷ 損失を計算する</button>
+  </div>
+
+  <!-- ========== STEP 2: 結果 ========== -->
+  <div id="resultSection">
+
+    <!-- メインインパクト -->
+    <div class="impact-section show" id="impactSection">
+      <div class="impact-label">あなたは年間</div>
+      <div class="impact-number" id="impactNumber">0</div>
+      <div class="impact-unit">HOURS</div>
+      <div class="impact-suffix">先延ばしにしています</div>
+    </div>
+
+    <!-- 期間総損失 -->
+    <div class="total-card">
+      <div class="row">
+        <div class="row-label" id="totalTimeLabel">3年で失う時間</div>
+        <div class="row-value time"><span id="totalTimeVal">0</span><span class="unit">時間</span></div>
+      </div>
+      <div class="row">
+        <div class="row-label">金銭的損失換算</div>
+        <div class="row-value money"><span class="yen">¥</span><span id="totalMoneyVal">0</span></div>
+      </div>
+    </div>
+
+    <!-- 換算カード -->
+    <div class="conversion-grid">
+      <div class="conv-card" id="card1">
+        <span class="emoji">📚</span>
+        <div class="conv-label">本を読めた</div>
+        <div class="conv-num"><span id="convBooks">0</span><span class="unit">冊</span></div>
+      </div>
+      <div class="conv-card" id="card2">
+        <span class="emoji">🎯</span>
+        <div class="conv-label">スキルを習得</div>
+        <div class="conv-num"><span id="convSkills">0</span><span class="unit">個</span></div>
+      </div>
+      <div class="conv-card" id="card3">
+        <span class="emoji">💴</span>
+        <div class="conv-label">副業で稼げた</div>
+        <div class="conv-num"><span class="yen">¥</span><span id="convMoney">0</span><span class="unit">万</span></div>
+      </div>
+      <div class="conv-card" id="card4">
+        <span class="emoji">✈️</span>
+        <div class="conv-label">旅行できた</div>
+        <div class="conv-num"><span id="convTravel">0</span><span class="unit">日</span></div>
+      </div>
+    </div>
+
+    <!-- ランク判定 -->
+    <div class="rank-section rank-3" id="rankSection">
+      <span class="rank-emoji" id="rankEmoji">🟠</span>
+      <div class="rank-label">YOUR RANK</div>
+      <div class="rank-name" id="rankName">危険水域</div>
+      <div class="rank-comment" id="rankComment">3年後に大きな差がつきます。</div>
+    </div>
+
+    <!-- 項目別バー -->
+    <section class="section">
+      <div class="breakdown-title">▸ ITEM BREAKDOWN</div>
+      <div class="breakdown" id="breakdownList"></div>
+    </section>
+
+    <!-- 1つだけ変える提案 -->
+    <div class="suggestion">
+      <div class="suggestion-tag">▸ ONE THING TO CHANGE</div>
+      <div class="suggestion-title" id="suggestionTitle">最も損失が大きい項目</div>
+      <div class="suggestion-body" id="suggestionBody">―</div>
+    </div>
+
+    <!-- シェア -->
+    <div class="share-row">
+      <button class="share-btn primary" id="copyBtn">📋 結果をコピー</button>
+      <button class="share-btn" id="tweetBtn">𝕏 でシェア</button>
+    </div>
+
+  </div>
+
+  <!-- ========== フッター ========== -->
+  <footer>
+    <div class="footer-title">▸ TAKUMA</div>
+    <div class="footer-desc">
+      人生を数値化するメディア<br>
+      このツールは、先延ばしの「現実」を可視化するためのものです。<br>
+      すべての計算値は概算です。
+    </div>
+
+    <div class="sister-section">
+      <div class="sister-label">▸ LIFE LOSS SERIES</div>
+      <a class="sister-link" href="../smaho_misugi/index.html">
+        <span>📱 スマホ見すぎ 人生損失計算機</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="sister-link" href="../tsuukin_jikan_loss/index.html">
+        <span>🚃 通勤時間 人生損失計算機</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="sister-link" href="../jinsei_jiyu_jikan/index.html">
+        <span>⏳ 人生の残り自由時間 可視化ツール</span>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <div class="note-link">
+      <a href="https://note.com/nissy1007" target="_blank" rel="noopener">▷ note.com/nissy1007</a>
+    </div>
+
+    <div class="disclaimer-final">© Procrastination Cost Calculator · Life Loss Series</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">COPIED</div>
+
+<script>
+'use strict';
+
+/* ========== 状態 ========== */
+const PROCRASTINATION_ITEMS = [
+  { id: 'study',    icon: '📚', name: '勉強・スキルアップ',   default: 2.0 },
+  { id: 'exercise', icon: '🏃', name: '運動・健康管理',       default: 1.5 },
+  { id: 'side',     icon: '💰', name: '副業・将来への準備',   default: 1.0 },
+  { id: 'social',   icon: '💬', name: '人間関係・連絡',       default: 0.5 },
+  { id: 'wantto',   icon: '✨', name: 'やりたいこと全般',     default: 1.0 },
+];
+
+const state = {
+  profession: 'employee',
+  hourly: 2000,
+  ageNow: 30,
+  period: 3,
+  procs: {},
+};
+PROCRASTINATION_ITEMS.forEach(i => { state.procs[i.id] = i.default; });
+
+/* ========== ヘルパー ========== */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const fmt = (n) => Math.round(n).toLocaleString('ja-JP');
+const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString('ja-JP');
+
+/* ========== スライダーグラデ更新 ========== */
+function updateSliderBg(slider) {
+  const min = parseFloat(slider.min);
+  const max = parseFloat(slider.max);
+  const val = parseFloat(slider.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  slider.style.setProperty('--pct', pct + '%');
+}
+
+/* ========== 職業 ========== */
+const profGrid = $('#profGrid');
+profGrid.querySelectorAll('.prof-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    profGrid.querySelectorAll('.prof-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.profession = btn.dataset.prof;
+    const newRate = parseInt(btn.dataset.rate, 10);
+    state.hourly = newRate;
+    $('#hourlySlider').value = newRate;
+    $('#hourlyVal').textContent = fmt(newRate);
+    updateSliderBg($('#hourlySlider'));
+    updateRealtime();
+  });
+});
+
+/* ========== 時給スライダー ========== */
+const hourlySlider = $('#hourlySlider');
+hourlySlider.addEventListener('input', () => {
+  state.hourly = parseInt(hourlySlider.value, 10);
+  $('#hourlyVal').textContent = fmt(state.hourly);
+  updateSliderBg(hourlySlider);
+  updateRealtime();
+});
+updateSliderBg(hourlySlider);
+
+/* ========== 先延ばし項目スライダー生成 ========== */
+function renderProcSliders() {
+  const container = $('#procContainer');
+  container.innerHTML = '';
+  PROCRASTINATION_ITEMS.forEach(item => {
+    const wrap = document.createElement('div');
+    wrap.className = 'procrastination-item';
+    wrap.innerHTML = `
+      <div class="proc-head">
+        <div class="proc-name">
+          <span class="icon">${item.icon}</span>
+          <span>${item.name}</span>
+        </div>
+        <div class="proc-value">
+          <span id="procVal-${item.id}">${item.default.toFixed(1)}</span><span class="unit">h / 週</span>
+        </div>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="procSlider-${item.id}"
+          min="0" max="10" step="0.5" value="${item.default}">
+      </div>
+      <div class="slider-marks">
+        <span>0h</span>
+        <span>5h</span>
+        <span>10h</span>
+      </div>
+    `;
+    container.appendChild(wrap);
+    const slider = wrap.querySelector('input[type="range"]');
+    slider.addEventListener('input', () => {
+      const v = parseFloat(slider.value);
+      state.procs[item.id] = v;
+      $(`#procVal-${item.id}`).textContent = v.toFixed(1);
+      updateSliderBg(slider);
+      updateRealtime();
+    });
+    updateSliderBg(slider);
+  });
+}
+renderProcSliders();
+
+/* ========== 年齢 ========== */
+const ageSlider = $('#ageSlider');
+ageSlider.addEventListener('input', () => {
+  state.ageNow = parseInt(ageSlider.value, 10);
+  $('#ageVal').textContent = state.ageNow;
+  updateSliderBg(ageSlider);
+  updateRealtime();
+});
+updateSliderBg(ageSlider);
+
+/* ========== 期間 ========== */
+const periodGrid = $('#periodGrid');
+periodGrid.querySelectorAll('.period-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    periodGrid.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.period = parseInt(btn.dataset.period, 10);
+    updateRealtime();
+  });
+});
+
+/* ========== 計算 ========== */
+function calculate() {
+  const weekly = PROCRASTINATION_ITEMS.reduce((sum, i) => sum + state.procs[i.id], 0);
+  const yearly = weekly * 52;
+  // period は数値: 1, 3, 10 は年数 / 65 は定年（65歳まで）
+  let years;
+  if (state.period === 65) {
+    years = Math.max(0, 65 - state.ageNow);
+  } else {
+    years = state.period;
+  }
+  const totalHours = yearly * years;
+  const totalMoney = totalHours * state.hourly;
+
+  return {
+    weekly, yearly, years, totalHours, totalMoney,
+    books: Math.floor(totalHours / 8),
+    skills: Math.floor(totalHours / 100),
+    money: Math.floor(totalMoney / 10000), // 万円
+    travel: Math.floor(totalHours / 8),
+    certs: Math.floor(totalHours / 150),
+  };
+}
+
+/* ========== リアルタイム更新（週間プレビューのみ） ========== */
+function updateRealtime() {
+  const r = calculate();
+  $('#weeklyTotal').textContent = fmt1(r.weekly);
+  // 結果セクションが表示済みなら全更新（アニメなし）
+  if ($('#resultSection').classList.contains('show')) {
+    renderResults(r, false);
+  }
+}
+
+/* ========== 結果描画 ========== */
+function renderResults(r, animate) {
+  // メインインパクト：年間時間
+  const impactEl = $('#impactNumber');
+  if (animate) {
+    animateNumber(impactEl, Math.round(r.yearly), 1200);
+  } else {
+    impactEl.textContent = fmt(r.yearly);
+  }
+  // ダンジャー色（年間500h以上で danger）
+  impactEl.classList.toggle('danger', r.yearly >= 500);
+
+  // 期間総損失
+  const periodLabel = state.period === 65
+    ? `${r.years}年（定年65歳まで）で失う時間`
+    : `${r.years}年間で失う時間`;
+  $('#totalTimeLabel').textContent = periodLabel;
+  if (animate) {
+    animateNumber($('#totalTimeVal'), Math.round(r.totalHours), 1200);
+    animateNumber($('#totalMoneyVal'), Math.round(r.totalMoney), 1200);
+  } else {
+    $('#totalTimeVal').textContent = fmt(r.totalHours);
+    $('#totalMoneyVal').textContent = fmt(r.totalMoney);
+  }
+
+  // 換算カード
+  setConvNumber('#convBooks', r.books, animate);
+  setConvNumber('#convSkills', r.skills, animate);
+  setConvNumber('#convMoney', r.money, animate);
+  setConvNumber('#convTravel', r.travel, animate);
+
+  $$('.conv-card').forEach((c, i) => {
+    setTimeout(() => c.classList.add('revealed'), animate ? 200 + i * 100 : 0);
+  });
+
+  // ランク
+  renderRank(r.weekly);
+
+  // 項目別バー
+  renderBreakdown(animate);
+
+  // 1つだけ変える
+  renderSuggestion();
+}
+
+function setConvNumber(sel, val, animate) {
+  const el = $(sel);
+  if (animate) {
+    animateNumber(el, val, 1200);
+  } else {
+    el.textContent = fmt(val);
+  }
+}
+
+/* ========== ランク判定 ========== */
+function renderRank(weekly) {
+  let lv, emoji, name, comment;
+  if (weekly < 2) {
+    lv = 1; emoji = '🟢'; name = '先延ばし軽症';
+    comment = 'まだ取り戻せる範囲です。この状態を保てれば、人生の損失は最小限です。';
+  } else if (weekly < 4) {
+    lv = 2; emoji = '🟡'; name = '要注意';
+    comment = `年間で ${Math.round(weekly * 52)} 時間 が消えています。今のうちに1つだけ習慣を変えましょう。`;
+  } else if (weekly < 6) {
+    lv = 3; emoji = '🟠'; name = '危険水域';
+    comment = '3年後に大きな差がつきます。週1つだけでも、行動に変えてください。';
+  } else if (weekly < 8) {
+    lv = 4; emoji = '🔴'; name = '深刻';
+    comment = '今すぐ1つだけ変えてください。先延ばしは「習慣の問題」です。';
+  } else {
+    lv = 5; emoji = '💀'; name = '人生クライシス';
+    comment = 'このままでは10年後に後悔します。今、この瞬間に決めてください。';
+  }
+  const section = $('#rankSection');
+  section.className = 'rank-section rank-' + lv;
+  $('#rankEmoji').textContent = emoji;
+  $('#rankName').textContent = name;
+  $('#rankComment').textContent = comment;
+}
+
+/* ========== 項目別バー ========== */
+function renderBreakdown(animate) {
+  const list = $('#breakdownList');
+  list.innerHTML = '';
+  const max = Math.max(...PROCRASTINATION_ITEMS.map(i => state.procs[i.id]));
+  PROCRASTINATION_ITEMS.forEach((item, i) => {
+    const v = state.procs[item.id];
+    const isMax = v > 0 && v === max;
+    const pct = max > 0 ? (v / max) * 100 : 0;
+    const row = document.createElement('div');
+    row.className = 'breakdown-row';
+    row.innerHTML = `
+      <div class="breakdown-head">
+        <div class="breakdown-name">
+          <span class="icon">${item.icon}</span>
+          <span>${item.name}</span>
+          ${isMax ? '<span class="max-badge">MAX</span>' : ''}
+        </div>
+        <div class="breakdown-value">${v.toFixed(1)}<span class="unit">h / 週</span></div>
+      </div>
+      <div class="breakdown-bar">
+        <div class="breakdown-bar-fill ${isMax ? 'max' : ''}" data-pct="${pct}"></div>
+      </div>
+    `;
+    list.appendChild(row);
+    const fill = row.querySelector('.breakdown-bar-fill');
+    if (animate) {
+      setTimeout(() => { fill.style.width = pct + '%'; }, 100 + i * 80);
+    } else {
+      fill.style.width = pct + '%';
+    }
+  });
+}
+
+/* ========== 1つだけ変える提案 ========== */
+const SUGGESTIONS = {
+  study:    { title: '勉強・スキルアップ',  body: 'まず1日15分だけ始める。<br>週7時間の勉強習慣はそこから生まれます。' },
+  exercise: { title: '運動・健康管理',      body: '通勤途中に1駅歩くだけ。<br>週3時間の運動時間はそこから作れます。' },
+  side:     { title: '副業・将来への準備',  body: '今夜30分だけ、何ができるか書き出す。<br>それが最初の1時間です。' },
+  social:   { title: '人間関係・連絡',      body: '今日中に1人だけ、気になってた人にメッセージを送ってみてください。' },
+  wantto:   { title: 'やりたいこと全般',    body: '今週末の2時間だけ確保する。<br>カレンダーに今すぐ入れてください。' },
+};
+function renderSuggestion() {
+  let maxId = PROCRASTINATION_ITEMS[0].id;
+  let maxV = state.procs[maxId];
+  PROCRASTINATION_ITEMS.forEach(i => {
+    if (state.procs[i.id] > maxV) { maxV = state.procs[i.id]; maxId = i.id; }
+  });
+  const s = SUGGESTIONS[maxId];
+  $('#suggestionTitle').textContent = `最大の先延ばし：${s.title}`;
+  $('#suggestionBody').innerHTML = s.body;
+}
+
+/* ========== カウントアップ ========== */
+function animateNumber(el, target, duration) {
+  const start = parseFloat(String(el.textContent).replace(/[,]/g, '')) || 0;
+  const startTime = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = start + (target - start) * eased;
+    el.textContent = fmt(cur);
+    if (t < 1) requestAnimationFrame(step);
+    else el.textContent = fmt(target);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ========== 計算ボタン ========== */
+$('#calcBtn').addEventListener('click', () => {
+  const r = calculate();
+  const resultSection = $('#resultSection');
+  resultSection.classList.add('show');
+  renderResults(r, true);
+  // スクロール
+  setTimeout(() => {
+    $('#impactSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 100);
+});
+
+/* ========== シェア ========== */
+function buildShareText() {
+  const r = calculate();
+  const periodLabel = state.period === 65 ? `定年（${r.years}年）` : `${r.years}年`;
+  return `【先延ばしコスト計算結果】
+
+年間 ${fmt(r.yearly)} 時間 先延ばしてた…
+
+${periodLabel}で失う時間：${fmt(r.totalHours)} h
+金銭損失換算：¥${fmt(r.totalMoney)}
+
+その時間で…
+📚 本 ${fmt(r.books)} 冊
+🎯 スキル ${fmt(r.skills)} 個
+💴 副業 ¥${fmt(r.money)}万
+
+#人生損失 #先延ばし`;
+}
+
+$('#copyBtn').addEventListener('click', async () => {
+  const text = buildShareText();
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('COPIED');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('COPIED');
+  }
+});
+
+$('#tweetBtn').addEventListener('click', () => {
+  const text = encodeURIComponent(buildShareText());
+  const url = encodeURIComponent(location.href);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener');
+});
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ========== 初期化 ========== */
+// 初期週間プレビュー
+$('#weeklyTotal').textContent = fmt1(
+  PROCRASTINATION_ITEMS.reduce((s, i) => s + state.procs[i.id], 0)
+);
+</script>
+</body>
+</html>
